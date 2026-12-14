@@ -235,6 +235,7 @@ const KEY="mm_materiais_v3",REVKEY="mm_seedrev",SEEDREV=3,PATCH_IDS=[1,2,3,5,6,7
 let DB=[],nextId=1,selId=null,view="excel";
 function load(){try{const s=localStorage.getItem(KEY);DB=s?JSON.parse(s):JSON.parse(JSON.stringify(SEED))}catch(e){DB=JSON.parse(JSON.stringify(SEED))}
   try{if(+(localStorage.getItem(REVKEY)||1)<SEEDREV){PATCH_IDS.forEach(id=>{const sv=SEED.find(x=>x.id===id),r=DB.find(x=>x.id===id);if(sv&&r){r.preco=sv.preco;r.forn=sv.forn;r.data=sv.data;r.obs=sv.obs}});SEED.forEach(s=>{if(s.id>=1001&&!DB.find(r=>r.id===s.id))DB.push(JSON.parse(JSON.stringify(s)))});localStorage.setItem(KEY,JSON.stringify(DB));localStorage.setItem(REVKEY,String(SEEDREV))}}catch(e){}
+  try{let seen=[];try{seen=JSON.parse(localStorage.getItem("mm_seedseen")||"[]")}catch(e){}let ch=false;SEED.forEach(s=>{if(s.id>=1001&&!seen.includes(s.id)){if(!DB.find(r=>r.id===s.id)){DB.push(JSON.parse(JSON.stringify(s)));ch=true}seen.push(s.id)}});localStorage.setItem("mm_seedseen",JSON.stringify(seen));if(ch)localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}
   nextId=Math.max(0,...DB.map(r=>r.id||0))+1}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}ghQueue()}
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),1500)}
