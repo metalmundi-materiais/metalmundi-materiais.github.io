@@ -103,7 +103,7 @@ tbody tr.sel .cp:hover{outline-color:#fff}
     <button id="bCalc">Calculadora</button>
     <button id="bEdit">Editar selecionado</button>
     <button class="dng" id="bDel">Excluir</button>
-    <button id="bBackup">Backup</button>
+    <button id="bBackup">Backup</button><button id="bGit" title="Liga o salvamento automático no GitHub">GitHub</button><span id="gstat" class="hint"></span>
     <button id="bReset" title="Volta para os preços de dezembro originais">Restaurar</button>
   </section>
   <div class="split">
@@ -236,7 +236,7 @@ let DB=[],nextId=1,selId=null,view="excel";
 function load(){try{const s=localStorage.getItem(KEY);DB=s?JSON.parse(s):JSON.parse(JSON.stringify(SEED))}catch(e){DB=JSON.parse(JSON.stringify(SEED))}
   try{if(+(localStorage.getItem(REVKEY)||1)<SEEDREV){PATCH_IDS.forEach(id=>{const sv=SEED.find(x=>x.id===id),r=DB.find(x=>x.id===id);if(sv&&r){r.preco=sv.preco;r.forn=sv.forn;r.data=sv.data;r.obs=sv.obs}});SEED.forEach(s=>{if(s.id>=1001&&!DB.find(r=>r.id===s.id))DB.push(JSON.parse(JSON.stringify(s)))});localStorage.setItem(KEY,JSON.stringify(DB));localStorage.setItem(REVKEY,String(SEEDREV))}}catch(e){}
   nextId=Math.max(0,...DB.map(r=>r.id||0))+1}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}ghQueue()}
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),1500)}
 function suggestKg(cat,nome){const v=DB.filter(r=>viewCat(r)===cat&&r.peso>0&&isBar(r.un)&&r.dez!==false).map(r=>r.preco/r.peso).sort((a,b)=>a-b);return v.length?v[Math.floor(v.length/2)]:0}
 const ORDER=["CANTONEIRA","TUBO","TUBO REDONDO","PERFIL U","PERFIL UE","PERFIL Z","VIGA","FERRO REDONDO","FERRO CHATO","CHAPA"];
@@ -388,7 +388,27 @@ $("#bkFile").onclick=()=>{try{const a=document.createElement("a");a.href=URL.cre
 $("#bkImport").onclick=()=>{try{const d=JSON.parse($("#bkText").value);if(!Array.isArray(d)||!d.every(r=>r.nome&&r.preco>=0))throw 0;if(!confirm("Substituir os "+DB.length+" materiais atuais por "+d.length+" do backup?"))return;DB=d;nextId=Math.max(0,...DB.map(r=>r.id||0))+1;persist();$("#mBackup").classList.remove("on");render()}catch(e){toast("Backup inválido.")}};
 $("#bReset").onclick=()=>{if(!confirm("Voltar para os preços de dezembro originais? Os cadastros feitos aqui serão apagados."))return;DB=JSON.parse(JSON.stringify(SEED));nextId=DB.length+1;selId=null;persist();render()};
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("mousedown",e=>{if(e.target===m)m.classList.remove("on")}));
-load();render();
+const GH={repo:"pvbarbosa445/metalmundi",path:"data.json",tk:"mm_gh_token"};
+let ghTimer=null,ghBusy=false,ghAgain=false;
+const ghApi="https://api.github.com/repos/"+GH.repo+"/contents/"+GH.path;
+const ghTok=()=>{try{return localStorage.getItem(GH.tk)||""}catch(e){return ""}};
+const ghStat=(t,bad)=>{const e=$("#gstat");if(e){e.textContent=t;e.style.color=bad?"#8a1b20":"#1d4d1d"}};
+const b64=s=>btoa(unescape(encodeURIComponent(s)));
+async function ghGetSha(tok){const r=await fetch(ghApi+"?ref=main&t="+Date.now(),{headers:{Authorization:"Bearer "+tok,Accept:"application/vnd.github+json"},cache:"no-store"});if(r.status===404)return null;if(!r.ok)throw new Error(r.status===401?"token inválido":"erro "+r.status);return (await r.json()).sha}
+async function ghPush(){const tok=ghTok();if(!tok)return;if(ghBusy){ghAgain=true;return}ghBusy=true;ghStat("Salvando no GitHub...");
+  try{let ok=false;for(let i=0;i<2&&!ok;i++){const sha=await ghGetSha(tok);const body={message:"Atualiza preços ("+new Date().toLocaleString("pt-BR")+")",content:b64(JSON.stringify(DB)),branch:"main"};if(sha)body.sha=sha;
+    const r=await fetch(ghApi,{method:"PUT",headers:{Authorization:"Bearer "+tok,Accept:"application/vnd.github+json","Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(r.ok){ok=true;try{localStorage.setItem("mm_dirty","0")}catch(e){}ghStat("Salvo no GitHub às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}))}
+    else if(r.status===409||r.status===422)continue;else throw new Error(r.status===401||r.status===403?"token sem permissão":"erro "+r.status)}
+    if(!ok)throw new Error("conflito, tente de novo")}
+  catch(e){ghStat("Não salvou no GitHub: "+e.message,true)}
+  ghBusy=false;if(ghAgain){ghAgain=false;ghPush()}}
+function ghQueue(){try{localStorage.setItem("mm_dirty","1")}catch(e){}if(!ghTok()){ghStat("Só neste navegador (clique em GitHub)",true);return}clearTimeout(ghTimer);ghTimer=setTimeout(ghPush,1200)}
+async function ghLoad(){try{if(localStorage.getItem("mm_dirty")==="1"){if(ghTok())ghPush();return}
+  const r=await fetch(ghApi+"?ref=main&t="+Date.now(),{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"});if(!r.ok)return;const d=JSON.parse(await r.text());if(!Array.isArray(d)||!d.length)return;
+  DB=d;nextId=Math.max(0,...DB.map(x=>x.id||0))+1;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}render();ghStat("Atualizado do GitHub")}catch(e){}}
+$("#bGit").onclick=()=>{const t=prompt("Cole o token do GitHub (fica só neste navegador). Deixe vazio para remover:",ghTok());if(t===null)return;const k=t.trim();try{k?localStorage.setItem(GH.tk,k):localStorage.removeItem(GH.tk)}catch(e){}if(k)ghPush();else ghStat("Sem token: só neste navegador",true)};
+load();render();ghLoad();
 </script>
 </body>
 </html>
