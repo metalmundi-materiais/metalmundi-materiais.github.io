@@ -276,11 +276,11 @@ function render(){
     if(!g.rows.length&&!q)html+=`<tr><td colspan="8" class="empty" style="padding:8px 12px;text-align:left;opacity:.7">sem preço cotado em dezembro</td></tr>`;
     g.rows.sort((a,b)=>norm(a.nome).localeCompare(norm(b.nome),"pt",{numeric:true})).forEach(r=>{
       const bar=isBar(r.un),u=norm(r.un),ps=r.psdesc&&norm(r.psdesc)!==norm(r.nome)?r.psdesc:"";
-      const rkg=bar&&r.peso>0?money2(r.preco/r.peso):"-",kg=bar&&r.peso>0?fmtN(r.peso,2):"-";
+      const rkg=bar&&r.peso>0?"R$ "+money2(r.preco/r.peso):"-",kg=bar&&r.peso>0?fmtN(r.peso,2):"-";
       html+=`<tr class="data ${r.id===selId?"sel":""}" data-id="${r.id}">`+
         cell(r.cod||'<span class="nocod">—</span>',r.cod||"","cod big l")+
         `<td class="l"><span class="cp" data-cp="${r.nome.replace(/"/g,"&quot;")}" title="Clique para copiar">${r.nome}</span>${ps?`<div class="sub"><span class="cp" data-cp="${ps.replace(/"/g,"&quot;")}" title="Descrição no PS · clique para copiar">PS: ${ps}</span></div>`:""}</td>`+
-        `<td>${r.unps||u}</td><td>${kg}</td><td>${rkg}</td>`+cell(`<b>${money2(r.preco)}</b>`,psPrice(r.preco))+`<td class="l">${r.forn||"-"}</td><td>${r.data||"-"}</td></tr>`})});
+        `<td>${r.unps||u}</td><td>${kg}</td><td>${rkg}</td>`+cell(`<b>${r.preco>0?"R$ "+money2(r.preco):"-"}</b>`,psPrice(r.preco))+`<td class="l">${r.forn||"-"}</td><td>${r.data||"-"}</td></tr>`})});
   $("#tb").innerHTML=html||`<tr><td colspan="8" class="empty" style="padding:20px">Nenhum material.</td></tr>`;
   $("#tb").querySelectorAll("tr.data").forEach(tr=>{tr.onclick=e=>{const c=e.target.closest(".cp");if(c&&navigator.clipboard)navigator.clipboard.writeText(c.dataset.cp).then(()=>toast("Copiado: "+c.dataset.cp),()=>{});
     selId=+tr.dataset.id;$("#tb").querySelectorAll("tr.data").forEach(x=>x.classList.toggle("sel",x===tr))};tr.ondblclick=()=>openEdit(+tr.dataset.id)})}
