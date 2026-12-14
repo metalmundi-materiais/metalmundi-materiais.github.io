@@ -392,7 +392,7 @@ $("#bkFile").onclick=()=>{try{const a=document.createElement("a");a.href=URL.cre
 $("#bkImport").onclick=()=>{try{const d=JSON.parse($("#bkText").value);if(!Array.isArray(d)||!d.every(r=>r.nome&&r.preco>=0))throw 0;if(!confirm("Substituir os "+DB.length+" materiais atuais por "+d.length+" do backup?"))return;DB=d;nextId=Math.max(0,...DB.map(r=>r.id||0))+1;persist();$("#mBackup").classList.remove("on");render()}catch(e){toast("Backup inválido.")}};
 $("#bReset").onclick=()=>{if(!confirm("Voltar para os preços de dezembro originais? Os cadastros feitos aqui serão apagados."))return;DB=JSON.parse(JSON.stringify(SEED));nextId=DB.length+1;selId=null;persist();render()};
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("mousedown",e=>{if(e.target===m)m.classList.remove("on")}));
-const GH={repo:"pvbarbosa445/metalmundi",path:"data.json",tk:"mm_gh_token"};
+const GH={repo:"metalmundi-materiais/metalmundi-materiais.github.io",path:"data.json",tk:"mm_gh_token"};
 let ghTimer=null,ghBusy=false,ghAgain=false;
 const ghApi="https://api.github.com/repos/"+GH.repo+"/contents/"+GH.path;
 const ghTok=()=>{try{return localStorage.getItem(GH.tk)||""}catch(e){return ""}};
