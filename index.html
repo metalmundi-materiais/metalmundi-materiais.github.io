@@ -242,7 +242,7 @@ function load(){try{const s=localStorage.getItem(KEY);DB=s?JSON.parse(s):JSON.pa
   nextId=Math.max(0,...DB.map(r=>r.id||0))+1}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}ghQueue()}
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),1500)}
-function suggestKg(cat,nome){const v=DB.filter(r=>viewCat(r)===cat&&r.peso>0&&isBar(r.un)&&r.dez!==false).map(r=>r.preco/r.peso).sort((a,b)=>a-b);return v.length?v[Math.floor(v.length/2)]:0}
+function suggestKg(cat,nome,peso){const rows=DB.filter(r=>viewCat(r)===cat&&r.peso>0&&isBar(r.un)&&r.dez!==false);if(!rows.length)return 0;const nn=norm(nome||"");const ex=rows.find(r=>norm(r.nome)===nn);if(ex)return ex.preco/ex.peso;if(peso>0){let lo=null,hi=null;for(const r of rows){const k=r.preco/r.peso;if(Math.abs(r.peso-peso)<0.01)return k;if(r.peso<peso){if(!lo||r.peso>lo[0])lo=[r.peso,k]}else{if(!hi||r.peso<hi[0])hi=[r.peso,k]}}if(lo&&hi)return lo[0]===hi[0]?lo[1]:lo[1]+(peso-lo[0])*(hi[1]-lo[1])/(hi[0]-lo[0]);if(lo)return lo[1];if(hi)return hi[1]}return rows.reduce((a,r)=>a+r.preco/r.peso,0)/rows.length}
 const ORDER=["CANTONEIRA","TUBO","TUBO REDONDO","PERFIL U","PERFIL UE","PERFIL Z","VIGA","FERRO REDONDO","FERRO CHATO","CHAPA"];
 function groupOf(r){const c=viewCat(r);if(c==="ACESSORIO"){const f=accGroup(r);return{k:"2|"+String(FAMS_ALL.indexOf(f)+100),t:"FIXAÇÕES E ACESSÓRIOS · "+f}}
   if(c==="TELHA")return{k:"3|0",t:"TELHAMENTO E FUNILARIA"};
@@ -357,7 +357,7 @@ function fPeso(){const v=fVals();if(ft.k!=="ac"&&v.some(x=>x<=0))return 0;let pm
 function fRecalc(){if(fSync)return;const p=fPeso();
   if(ft.k==="ac"||ft.k==="tl")$("#fPeso").textContent="";else $("#fPeso").textContent=($("#fUn").value==="BR6"?"Peso da barra: ":"Peso ref.: ")+p.toFixed(2).replace(".",",")+" kg";
   const nome=$("#fNome").value.toUpperCase().trim();if(!nome||ft.k==="ac")return;
-  const sug=ft.k==='ch'?17.5:suggestKg(ft.cat,nome);fSync=true;$("#fPkg").value=sug?num2(sug):"";$("#fBar").value=sug&&p?num2(sug*p):"";fSync=false}
+  const sug=ft.k==='ch'?17.5:suggestKg(ft.cat,nome,p);fSync=true;$("#fPkg").value=sug?num2(sug):"";$("#fBar").value=sug&&p?num2(sug*p):"";fSync=false}
 $("#fPkg").oninput=()=>{if(fSync)return;fSync=true;const b=safeF($("#fPkg").value),p=fPeso();
   if(ft.k==="ac")$("#fBar").value=$("#fUn").value==="UN"&&b>0?(b*100).toFixed(2).replace(".",","):(b>0?num2(b):"");else if(p>0)$("#fBar").value=num2(b*p);fSync=false};
 $("#fBar").oninput=()=>{if(fSync)return;fSync=true;const t=safeF($("#fBar").value),p=fPeso();
